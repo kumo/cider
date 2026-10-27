@@ -39,6 +39,10 @@ pub const Subnet = struct {
         return @intCast(self.network + self.ipCount());
     }
 
+    pub fn broadcast(self: Subnet) u32 {
+        return @intCast(self.network + calculateTotalIps(self.prefix_len) - 1);
+    }
+
     pub fn netmask(self: Subnet) u32 {
         return calculateNetmask(self.prefix_len);
     }
@@ -93,6 +97,7 @@ pub const Subnet = struct {
         try writer.print(
             \\Network:   {f}
             \\Netmask:   {f}
+            \\Broadcast: {f}
             \\First IP:  {f}
             \\Last IP:   {f}
             \\CIDR:      /{d}
@@ -101,6 +106,7 @@ pub const Subnet = struct {
         , .{
             formatIp(@intCast(this.network)),
             formatIp(this.netmask()),
+            formatIp(this.broadcast()),
             formatIp(this.firstIp()),
             formatIp(this.lastIp()),
             this.prefix_len,
@@ -243,6 +249,14 @@ test "lastIpAddress returns 'ipCount' IPs after network address" {
 
     try std.testing.expectEqual(14, subnet.ipCount());
     try expectEqualIp(expected, subnet.lastIp());
+}
+
+test "broadcast is one past last usable host" {
+    const subnet = Subnet.init(testIp(.{ 192, 168, 1, 0 }), 24);
+    const expected = testIp(.{ 192, 168, 1, 255 });
+
+    try expectEqualIp(expected, subnet.broadcast());
+    try expectEqualIp(subnet.lastIp() + 1, subnet.broadcast());
 }
 
 test "ipCount calculates based on prefix " {
